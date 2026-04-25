@@ -14,16 +14,170 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      completions: {
+        Row: {
+          completed_at: string
+          group_id: string
+          id: string
+          task_id: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          completed_at?: string
+          group_id: string
+          id?: string
+          task_id: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          completed_at?: string
+          group_id?: string
+          id?: string
+          task_id?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "completions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "completions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          rotation_index: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          rotation_index: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          rotation_index?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          group_id: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          group_id?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          group_id?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_group_fk"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      settings: {
+        Row: {
+          id: number
+          rotation_start_date: string
+        }
+        Insert: {
+          id?: number
+          rotation_start_date?: string
+        }
+        Update: {
+          id?: number
+          rotation_start_date?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          description: string | null
+          id: string
+          name: string
+          rotation_index: number
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          name: string
+          rotation_index: number
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          name?: string
+          rotation_index?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +304,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
