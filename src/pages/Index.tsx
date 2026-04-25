@@ -9,19 +9,9 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="container flex items-center justify-between py-4">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="font-display font-bold text-lg">CleanRoster</span>
-          </Link>
-          <Button asChild variant="ghost">
-            <Link to={session ? "/dashboard" : "/auth"}>{session ? "Dashboard" : "Sign in"}</Link>
-          </Button>
-        </div>
-      </header>
 
       <main>
-        <section className="container py-20 md:py-28 text-center max-w-3xl">
+        <section className="container py-20 md:py-28 text-center max-w-5xl">
           <h1 className="font-display text-5xl md:text-6xl font-extrabold leading-tight tracking-tight">
             A cleaning roster that runs itself.<br />
           </h1>
