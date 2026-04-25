@@ -13,7 +13,7 @@ import { getMonday, weeksBetween, taskIndexForGroup, toDateString, formatWeekRan
 interface Group { id: string; name: string; rotation_index: number; }
 interface Task { id: string; name: string; description: string | null; rotation_index: number; }
 interface Profile { id: string; full_name: string; group_id: string | null; }
-interface Completion { id: string; user_id: string; task_id: string; week_start: string; }
+interface Completion { id: string; user_id: string; group_id: string; task_id: string; week_start: string; }
 
 export default function Dashboard() {
   const { user, isAdmin, signOut, loading: authLoading } = useAuth();
