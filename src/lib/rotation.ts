@@ -2,6 +2,24 @@
 // 3 groups, 3 tasks. Each week, group with rotation_index g does task with
 // rotation_index = (g + weekNumber) % 3.
 
+export interface RotationMember {
+  id: string;
+  full_name: string;
+  created_at?: string;
+}
+
+export interface RotationTask {
+  id: string;
+  name: string;
+  description: string | null;
+  rotation_index: number;
+}
+
+export interface MemberTaskAssignment {
+  member: RotationMember;
+  task: RotationTask;
+}
+
 export function getMonday(date: Date): Date {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
@@ -22,6 +40,52 @@ export function weeksBetween(start: Date, current: Date): number {
 
 export function taskIndexForGroup(groupRotationIndex: number, weekNumber: number, taskCount = 3): number {
   return ((groupRotationIndex + weekNumber) % taskCount + taskCount) % taskCount;
+}
+
+export function activeGroupRotationIndexForWeek(weekNumber: number, groupCount: number): number | null {
+  if (groupCount <= 0) return null;
+  return ((weekNumber % groupCount) + groupCount) % groupCount;
+}
+
+export function groupTurnForWeek(weekNumber: number, groupRotationIndex: number, groupCount: number): number | null {
+  if (groupCount <= 0) return null;
+  const delta = weekNumber - groupRotationIndex;
+  if (delta < 0) return null;
+  if (delta % groupCount !== 0) return null;
+  return Math.floor(delta / groupCount);
+}
+
+export function sortMembersForRotation<T extends RotationMember>(members: T[]): T[] {
+  return [...members].sort((left, right) => {
+    if (left.created_at && right.created_at && left.created_at !== right.created_at) {
+      return left.created_at.localeCompare(right.created_at);
+    }
+
+    if (left.full_name !== right.full_name) {
+      return left.full_name.localeCompare(right.full_name);
+    }
+
+    return left.id.localeCompare(right.id);
+  });
+}
+
+export function assignTasksToMembers(
+  members: RotationMember[],
+  tasks: RotationTask[],
+  groupTurnNumber: number,
+  groupRotationIndex: number,
+): MemberTaskAssignment[] {
+  if (members.length === 0 || tasks.length === 0) {
+    return [];
+  }
+
+  const sortedMembers = sortMembersForRotation(members);
+  const startIndex = taskIndexForGroup(groupRotationIndex, groupTurnNumber, tasks.length);
+
+  return sortedMembers.map((member, memberIndex) => ({
+    member,
+    task: tasks[(startIndex + memberIndex) % tasks.length],
+  }));
 }
 
 export function formatWeekRange(monday: Date): string {

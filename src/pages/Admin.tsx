@@ -103,7 +103,7 @@ export default function Admin() {
         <Card className="p-6 shadow-soft">
           <h2 className="font-display text-xl font-semibold mb-4">Rotation anchor</h2>
           <p className="text-sm text-muted-foreground mb-4">
-            The rotation starts from this Monday. Group A's task on this week = Sweeping (then Mopping next week, etc.).
+            The rotation starts from this Monday. Each 3-person team keeps the same weekly task order, and the members inside the team rotate through the tasks for fairness.
           </p>
           <div className="flex gap-3 items-end">
             <div className="flex-1">

@@ -8,11 +8,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Sparkles, LogOut, Settings, CheckCircle2, ArrowRight, Users, Calendar } from "lucide-react";
-import { getMonday, weeksBetween, taskIndexForGroup, toDateString, formatWeekRange } from "@/lib/rotation";
+import {
+  activeGroupRotationIndexForWeek,
+  assignTasksToMembers,
+  getMonday,
+  groupTurnForWeek,
+  weeksBetween,
+  toDateString,
+  formatWeekRange,
+} from "@/lib/rotation";
 
 interface Group { id: string; name: string; rotation_index: number; }
 interface Task { id: string; name: string; description: string | null; rotation_index: number; }
-interface Profile { id: string; full_name: string; group_id: string | null; }
+interface Profile { id: string; full_name: string; group_id: string | null; created_at: string; }
 interface Completion { id: string; user_id: string; group_id: string; task_id: string; week_start: string; }
 
 export default function Dashboard() {
@@ -56,18 +64,53 @@ export default function Dashboard() {
   }
 
   const monday = getMonday(new Date());
-  const nextMonday = new Date(monday); nextMonday.setDate(nextMonday.getDate() + 7);
   const weekNum = rotationStart ? weeksBetween(rotationStart, monday) : 0;
   const weekStartStr = toDateString(monday);
+  const groupCount = groups.length;
+  const activeGroupRotationIndex = activeGroupRotationIndexForWeek(weekNum, groupCount);
+  const activeGroup = activeGroupRotationIndex === null
+    ? null
+    : groups.find((g) => g.rotation_index === activeGroupRotationIndex) || null;
 
   const myGroup = groups.find((g) => g.id === profile?.group_id);
-  const myTaskThisWeek = myGroup ? tasks.find((t) => t.rotation_index === taskIndexForGroup(myGroup.rotation_index, weekNum)) : null;
-  const myTaskNextWeek = myGroup ? tasks.find((t) => t.rotation_index === taskIndexForGroup(myGroup.rotation_index, weekNum + 1)) : null;
+  const myGroupTurnThisWeek = myGroup ? groupTurnForWeek(weekNum, myGroup.rotation_index, groupCount) : null;
+  const isMyGroupOnDuty = !!myGroup && myGroupTurnThisWeek !== null;
+  const weeksUntilMyGroup = myGroup && activeGroupRotationIndex !== null
+    ? (myGroup.rotation_index - activeGroupRotationIndex + groupCount) % groupCount
+    : null;
+  const nextOnDutyOffsetWeeks = weeksUntilMyGroup === null
+    ? null
+    : weeksUntilMyGroup === 0
+      ? groupCount
+      : weeksUntilMyGroup;
+  const nextOnDutyWeekNum = nextOnDutyOffsetWeeks === null ? null : weekNum + nextOnDutyOffsetWeeks;
+  const nextOnDutyMonday = nextOnDutyOffsetWeeks === null
+    ? null
+    : new Date(monday.getTime() + nextOnDutyOffsetWeeks * 7 * 24 * 60 * 60 * 1000);
+  const myGroupMembers = myGroup
+    ? allProfiles.filter((p) => p.group_id === myGroup.id)
+    : [];
+  const myAssignments = myGroup && myGroupTurnThisWeek !== null
+    ? assignTasksToMembers(myGroupMembers, tasks, myGroupTurnThisWeek, myGroup.rotation_index)
+    : [];
+  const myAssignment = myAssignments.find((assignment) => assignment.member.id === user.id) || null;
+  const myNextGroupTurn = myGroup && nextOnDutyWeekNum !== null
+    ? groupTurnForWeek(nextOnDutyWeekNum, myGroup.rotation_index, groupCount)
+    : null;
+  const myNextAssignment = myGroup && myNextGroupTurn !== null
+    ? assignTasksToMembers(myGroupMembers, tasks, myNextGroupTurn, myGroup.rotation_index).find((assignment) => assignment.member.id === user.id) || null
+    : null;
+
+  const myTaskThisWeek = myAssignment?.task ?? null;
+  const myTaskNextWeek = myNextAssignment?.task ?? null;
 
   const myCompletion = completions.find((c) => c.user_id === user.id && c.week_start === weekStartStr && c.task_id === myTaskThisWeek?.id);
 
   const toggleDone = async () => {
-    if (!myTaskThisWeek || !myGroup) return;
+    if (!isMyGroupOnDuty || !myTaskThisWeek || !myGroup || !myAssignment) {
+      toast.error("Your group is off duty this week");
+      return;
+    }
     if (myCompletion) {
       const { error } = await supabase.from("completions").delete().eq("id", myCompletion.id);
       if (error) return toast.error(error.message);
@@ -88,7 +131,6 @@ export default function Dashboard() {
         <div className="container flex items-center justify-between py-4">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl gradient-hero flex items-center justify-center shadow-glow">
-              <Sparkles className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-display font-bold text-lg">CleanRoster</span>
           </Link>
@@ -111,7 +153,7 @@ export default function Dashboard() {
             <Calendar className="w-4 h-4" /> Week of {formatWeekRange(monday)}
           </p>
           <h1 className="font-display text-4xl font-bold mt-1">
-            Hi {profile?.full_name?.split(" ")[0] || "there"} 👋
+            Hi {profile?.full_name?.split(" ")[0] || "there"} 
           </h1>
         </div>
 
@@ -120,6 +162,16 @@ export default function Dashboard() {
             <Users className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
             <h2 className="font-display text-xl font-semibold mb-2">You're not in a group yet</h2>
             <p className="text-muted-foreground">Ask your admin to assign you to a group so you can see your task.</p>
+          </Card>
+        ) : !isMyGroupOnDuty ? (
+          <Card className="p-8 text-center gradient-card shadow-soft">
+            <Users className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+            <h2 className="font-display text-xl font-semibold mb-2">{myGroup?.name} is off duty this week</h2>
+            <p className="text-muted-foreground">
+              {typeof weeksUntilMyGroup === "number"
+                ? `${myGroup?.name} is up again in ${weeksUntilMyGroup} week${weeksUntilMyGroup === 1 ? "" : "s"}.`
+                : "Your next on-duty week will appear once groups are loaded."}
+            </p>
           </Card>
         ) : (
           <>
@@ -131,6 +183,9 @@ export default function Dashboard() {
                   {myTaskThisWeek?.description && (
                     <p className="text-muted-foreground mt-1">{myTaskThisWeek.description}</p>
                   )}
+                  <p className="text-sm text-muted-foreground mt-3">
+                    {myAssignment ? `${myAssignment.member.full_name} is on ${myAssignment.task.name}` : "No assignment available"}
+                  </p>
                 </div>
                 {myCompletion && <CheckCircle2 className="w-10 h-10 text-success shrink-0" />}
               </div>
@@ -153,7 +208,10 @@ export default function Dashboard() {
             <Card className="p-6 mb-6 shadow-soft">
               <div className="flex items-center gap-3 text-muted-foreground text-sm mb-3">
                 <ArrowRight className="w-4 h-4" />
-                <span>Next week ({formatWeekRange(nextMonday)})</span>
+                <span>
+                  Next on-duty week
+                  {nextOnDutyMonday ? ` (${formatWeekRange(nextOnDutyMonday)})` : ""}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <div>
@@ -170,23 +228,38 @@ export default function Dashboard() {
         <h2 className="font-display text-2xl font-bold mb-4 mt-10">This week's roster</h2>
         <div className="grid md:grid-cols-3 gap-4">
           {groups.map((g) => {
-            const t = tasks.find((tk) => tk.rotation_index === taskIndexForGroup(g.rotation_index, weekNum));
             const members = allProfiles.filter((p) => p.group_id === g.id);
-            const doneCount = completions.filter((c) => c.group_id === g.id && c.week_start === weekStartStr && c.task_id === t?.id).length;
+            const groupTurn = groupTurnForWeek(weekNum, g.rotation_index, groupCount);
+            const isOnDuty = groupTurn !== null;
+            const assignments = groupTurn === null
+              ? []
+              : assignTasksToMembers(members, tasks, groupTurn, g.rotation_index);
+            const isActiveTeam = g.id === activeGroup?.id;
+            const doneCount = assignments.filter(({ member, task }) => completions.some((c) => c.user_id === member.id && c.week_start === weekStartStr && c.task_id === task.id)).length;
             return (
-              <Card key={g.id} className="p-5 gradient-card shadow-soft">
-                <Badge className="mb-2" variant="outline">{g.name}</Badge>
-                <h3 className="font-display text-lg font-bold">{t?.name}</h3>
+              <Card
+                key={g.id}
+                className={`p-5 gradient-card shadow-soft transition-smooth ${isActiveTeam ? "ring-2 ring-primary/70 shadow-elegant bg-primary/5" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <Badge className={isActiveTeam ? "bg-primary text-primary-foreground" : ""} variant={isActiveTeam ? "default" : "outline"}>
+                    {g.name}
+                  </Badge>
+                  {isActiveTeam && <Badge variant="secondary">On duty</Badge>}
+                </div>
+                <h3 className="font-display text-lg font-bold">Weekly assignments</h3>
                 <div className="text-xs text-muted-foreground mb-3">
-                  {doneCount}/{members.length} completed
+                  {isOnDuty ? `${doneCount}/${members.length} completed` : "Off duty this week"}
                 </div>
                 <ul className="space-y-1.5">
-                  {members.map((m) => {
-                    const done = completions.some((c) => c.user_id === m.id && c.week_start === weekStartStr && c.task_id === t?.id);
+                  {!isOnDuty && <li className="text-sm text-muted-foreground italic">This team is not assigned this week</li>}
+                  {assignments.map(({ member, task }) => {
+                    const done = completions.some((c) => c.user_id === member.id && c.week_start === weekStartStr && c.task_id === task.id);
                     return (
-                      <li key={m.id} className="flex items-center gap-2 text-sm">
+                      <li key={member.id} className="flex items-center gap-2 text-sm">
                         {done ? <CheckCircle2 className="w-4 h-4 text-success" /> : <div className="w-4 h-4 rounded-full border-2 border-muted" />}
-                        <span className={done ? "text-muted-foreground line-through" : ""}>{m.full_name}</span>
+                        <span className={done ? "text-muted-foreground line-through" : ""}>{member.full_name}</span>
+                        <span className="text-muted-foreground">· {task.name}</span>
                       </li>
                     );
                   })}

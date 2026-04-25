@@ -52,10 +52,6 @@ export default function Auth() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 gradient-hero">
       <Card className="w-full max-w-md p-8 shadow-elegant gradient-card">
-        <Link to="/" className="flex items-center gap-2 mb-6 text-primary">
-          <Sparkles className="w-6 h-6" />
-          <span className="font-display font-bold text-xl">CleanRoster</span>
-        </Link>
         <h1 className="font-display text-3xl font-bold mb-2">
           {mode === "signin" ? "Welcome back" : "Join the roster"}
         </h1>
