@@ -38,8 +38,8 @@ export function weeksBetween(start: Date, current: Date): number {
   return Math.floor(ms / (7 * 24 * 60 * 60 * 1000));
 }
 
-export function taskIndexForGroup(groupRotationIndex: number, weekNumber: number, taskCount = 3): number {
-  return ((groupRotationIndex + weekNumber) % taskCount + taskCount) % taskCount;
+export function taskIndexForGroup(_groupRotationIndex: number, weekNumber: number, taskCount = 3): number {
+  return ((weekNumber % taskCount) + taskCount) % taskCount;
 }
 
 export function activeGroupRotationIndexForWeek(weekNumber: number, groupCount: number): number | null {
@@ -80,11 +80,13 @@ export function assignTasksToMembers(
   }
 
   const sortedMembers = sortMembersForRotation(members);
-  const startIndex = taskIndexForGroup(groupRotationIndex, groupTurnNumber, tasks.length);
+  // Enforce a stable task order so every team rotates as: Sweeping -> Mopping -> Washing Restroom.
+  const sortedTasks = [...tasks].sort((left, right) => left.rotation_index - right.rotation_index);
+  const startIndex = taskIndexForGroup(groupRotationIndex, groupTurnNumber, sortedTasks.length);
 
   return sortedMembers.map((member, memberIndex) => ({
     member,
-    task: tasks[(startIndex + memberIndex) % tasks.length],
+    task: sortedTasks[(startIndex + memberIndex) % sortedTasks.length],
   }));
 }
 

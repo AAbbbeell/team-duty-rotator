@@ -44,6 +44,33 @@ describe("assignTasksToMembers", () => {
     ]);
   });
 
+  it("starts every team from Sweeping on their first on-duty turn", () => {
+    const groupAFirstTurn = assignTasksToMembers(members, tasks, 0, 0);
+    const groupBFirstTurn = assignTasksToMembers(members, tasks, 0, 1);
+    const groupCFirstTurn = assignTasksToMembers(members, tasks, 0, 2);
+
+    const expected = [
+      ["Abel A", "Sweeping"],
+      ["Blessing B", "Mopping"],
+      ["Caroline C", "Washing Restroom"],
+    ];
+
+    expect(groupAFirstTurn.map((assignment) => [assignment.member.full_name, assignment.task.name])).toEqual(expected);
+    expect(groupBFirstTurn.map((assignment) => [assignment.member.full_name, assignment.task.name])).toEqual(expected);
+    expect(groupCFirstTurn.map((assignment) => [assignment.member.full_name, assignment.task.name])).toEqual(expected);
+  });
+
+  it("uses task rotation_index order even when tasks are unsorted", () => {
+    const unsortedTasks = [tasks[2], tasks[0], tasks[1]];
+    const assignments = assignTasksToMembers(members, unsortedTasks, 0, 0);
+
+    expect(assignments.map((assignment) => [assignment.member.full_name, assignment.task.name])).toEqual([
+      ["Abel A", "Sweeping"],
+      ["Blessing B", "Mopping"],
+      ["Caroline C", "Washing Restroom"],
+    ]);
+  });
+
   it("returns the active group index for each week", () => {
     expect(activeGroupRotationIndexForWeek(0, 3)).toBe(0);
     expect(activeGroupRotationIndexForWeek(1, 3)).toBe(1);

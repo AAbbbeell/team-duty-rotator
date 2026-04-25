@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Sparkles, ArrowLeft, Shield } from "lucide-react";
-import { getMonday, toDateString } from "@/lib/rotation";
 
 interface Profile { id: string; full_name: string; group_id: string | null; }
 interface Group { id: string; name: string; rotation_index: number; }
@@ -21,7 +20,6 @@ export default function Admin() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
-  const [rotationStart, setRotationStart] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,16 +30,14 @@ export default function Admin() {
   }, [user, isAdmin, authLoading, navigate]);
 
   const load = async () => {
-    const [{ data: profs }, { data: gs }, { data: roles }, { data: setting }] = await Promise.all([
+    const [{ data: profs }, { data: gs }, { data: roles }] = await Promise.all([
       supabase.from("profiles").select("*").order("full_name"),
       supabase.from("groups").select("*").order("rotation_index"),
       supabase.from("user_roles").select("user_id").eq("role", "admin"),
-      supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
     ]);
     setProfiles(profs || []);
     setGroups(gs || []);
     setAdmins((roles || []).map((r) => r.user_id));
-    if (setting) setRotationStart(setting.rotation_start_date);
     setLoading(false);
   };
 
@@ -63,14 +59,6 @@ export default function Admin() {
       if (error) return toast.error(error.message);
     }
     load();
-  };
-
-  const saveRotationStart = async () => {
-    const monday = toDateString(getMonday(new Date(rotationStart + "T00:00:00")));
-    const { error } = await supabase.from("settings").update({ rotation_start_date: monday }).eq("id", 1);
-    if (error) return toast.error(error.message);
-    setRotationStart(monday);
-    toast.success("Rotation anchor updated");
   };
 
   if (authLoading || loading || !isAdmin) {
@@ -97,22 +85,8 @@ export default function Admin() {
         <div>
           <Badge className="mb-2"><Shield className="w-3 h-3 mr-1" />Admin</Badge>
           <h1 className="font-display text-4xl font-bold">Manage roster</h1>
-          <p className="text-muted-foreground">Assign people to groups, manage admins, and tune the rotation.</p>
+          <p className="text-muted-foreground">Assign people to groups and manage admins.</p>
         </div>
-
-        <Card className="p-6 shadow-soft">
-          <h2 className="font-display text-xl font-semibold mb-4">Rotation anchor</h2>
-          <p className="text-sm text-muted-foreground mb-4">
-            The rotation starts from this Monday. Each 3-person team keeps the same weekly task order, and the members inside the team rotate through the tasks for fairness.
-          </p>
-          <div className="flex gap-3 items-end">
-            <div className="flex-1">
-              <Label htmlFor="rs">Start date (will snap to Monday)</Label>
-              <Input id="rs" type="date" value={rotationStart} onChange={(e) => setRotationStart(e.target.value)} />
-            </div>
-            <Button onClick={saveRotationStart}>Save</Button>
-          </div>
-        </Card>
 
         <Card className="p-6 shadow-soft">
           <h2 className="font-display text-xl font-semibold mb-4">People ({profiles.length})</h2>

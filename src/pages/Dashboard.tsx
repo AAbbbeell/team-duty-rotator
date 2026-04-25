@@ -130,8 +130,6 @@ export default function Dashboard() {
       <header className="border-b bg-card/50 backdrop-blur sticky top-0 z-10">
         <div className="container flex items-center justify-between py-4">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl gradient-hero flex items-center justify-center shadow-glow">
-            </div>
             <span className="font-display font-bold text-lg">CleanRoster</span>
           </Link>
           <div className="flex items-center gap-2">
