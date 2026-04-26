@@ -50,4 +50,3 @@ const Index = () => {
 };
 
 export default Index;
-1nnnhg6
