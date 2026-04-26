@@ -15,7 +15,7 @@ const Index = () => {
           <h1 className="font-display text-5xl md:text-6xl font-extrabold leading-tight tracking-tight">
             A cleaning roster that runs itself.<br />
           </h1>
-          <p className="text-lg text-muted-foreground mt-6 max-w-xl mx-auto">
+          <p className="text-lg text-muted-foreground mt-6 max-w-4xl mx-auto">
             Three teams of three. Sweeping, mopping, and washing the restroom rotate weekly across teams, and each team member rotates through the three tasks for fairness.
           </p>
           <div className="flex flex-wrap gap-3 justify-center mt-8">
