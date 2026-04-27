@@ -50,7 +50,7 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 gradient-hero">
+    <div className="min-h-screen flex items-center justify-center p-4 auth-background">
       <Card className="w-full max-w-md p-8 shadow-elegant gradient-card">
         <h1 className="font-display text-3xl font-bold mb-2">
           {mode === "signin" ? "Welcome back" : "Join the roster"}
